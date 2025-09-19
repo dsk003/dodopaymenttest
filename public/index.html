@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dodo Payments Test</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+        
+        .subtitle {
+            color: #718096;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+        
+        .pay-button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        
+        .pay-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .pay-button:active {
+            transform: translateY(0);
+        }
+        
+        .pay-button:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 6px;
+            display: none;
+        }
+        
+        .status.success {
+            background: #f0fff4;
+            color: #38a169;
+            border: 1px solid #9ae6b4;
+        }
+        
+        .status.error {
+            background: #fed7d7;
+            color: #e53e3e;
+            border: 1px solid #feb2b2;
+        }
+        
+        .status.loading {
+            background: #ebf8ff;
+            color: #3182ce;
+            border: 1px solid #90cdf4;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #e2e8f0;
+            border-top: 2px solid #3182ce;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .config-info {
+            margin-top: 30px;
+            padding: 16px;
+            background: #f7fafc;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #4a5568;
+            text-align: left;
+        }
+        
+        .config-info h3 {
+            margin-top: 0;
+            color: #2d3748;
+        }
+        
+        code {
+            background: #edf2f7;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Monaco', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💳 Dodo Payments Test</h1>
+        <p class="subtitle">Click the button below to test a payment</p>
+        
+        <button id="payButton" class="pay-button">
+            Make Payment
+        </button>
+        
+        <div id="status" class="status"></div>
+        
+        <div class="config-info">
+            <h3>Setup Instructions:</h3>
+            <p>1. Copy <code>env.example</code> to <code>.env</code></p>
+            <p>2. Add your Dodo Payments API key</p>
+            <p>3. Add your webhook secret</p>
+            <p>4. Add your product ID</p>
+            <p>5. Restart the server</p>
+        </div>
+    </div>
+
+    <script>
+        const payButton = document.getElementById('payButton');
+        const status = document.getElementById('status');
+
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+        }
+
+        function hideStatus() {
+            status.style.display = 'none';
+        }
+
+        payButton.addEventListener('click', async () => {
+            try {
+                // Disable button and show loading
+                payButton.disabled = true;
+                payButton.innerHTML = '<span class="spinner"></span>Creating payment...';
+                hideStatus();
+
+                // Call the payment API
+                const response = await fetch('/api/create-payment', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus('Payment link created! Redirecting...', 'success');
+                    
+                    // Redirect to payment page
+                    setTimeout(() => {
+                        window.location.href = data.paymentLink;
+                    }, 1000);
+                } else {
+                    throw new Error(data.error || 'Payment creation failed');
+                }
+
+            } catch (error) {
+                console.error('Payment error:', error);
+                showStatus(`Error: ${error.message}`, 'error');
+                
+                // Re-enable button
+                payButton.disabled = false;
+                payButton.textContent = 'Make Payment';
+            }
+        });
+    </script>
+</body>
+</html>
